@@ -1,0 +1,5 @@
+# Exclude source screenshots and analysis files
+Screenshot*.png
+*.csv
+Jeopardy_Anytime_Test_Report.md
+jeopardy_results_infographic.html

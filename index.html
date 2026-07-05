@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jeopardy! Anytime Test</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#06068C;font-family:Arial,sans-serif;min-height:100vh;color:#fff}
+.screen{display:none;min-height:100vh;flex-direction:column;align-items:center}
+.screen.active{display:flex}
+
+/* ── HOME ── */
+#home{justify-content:center;padding:40px 20px;text-align:center;gap:20px}
+.site-logo{max-width:420px;width:90%;filter:drop-shadow(0 4px 24px rgba(150,120,255,.35))}
+.site-logo-sm{max-width:220px;width:70%;filter:drop-shadow(0 2px 12px rgba(150,120,255,.3));margin-bottom:4px}
+.home-desc{font-size:16px;color:#c7d5ff;max-width:440px;line-height:1.6}
+.btn-gold{background:linear-gradient(135deg,#FFD700,#FFA500);color:#06068C;border:none;padding:16px 48px;font-size:19px;font-weight:900;font-family:Georgia,serif;font-style:italic;border-radius:8px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4);transition:transform .1s}
+.btn-gold:hover{transform:translateY(-2px)}
+.btn-outline{background:transparent;color:#FFD700;border:2px solid #FFD700;padding:13px 36px;font-size:15px;font-weight:700;border-radius:8px;cursor:pointer;transition:background .2s}
+.btn-outline:hover{background:rgba(255,215,0,.1)}
+.toggle-row{display:flex;align-items:center;gap:12px;color:#93c5fd;font-size:14px;cursor:pointer;user-select:none}
+.tog{width:44px;height:24px;background:rgba(255,255,255,.15);border-radius:12px;position:relative;transition:background .2s}
+.tog.on{background:#22c55e}
+.knob{width:18px;height:18px;background:#fff;border-radius:50%;position:absolute;top:3px;left:3px;transition:left .2s}
+.tog.on .knob{left:23px}
+
+/* ── TEST ── */
+#test{padding:24px 20px;justify-content:flex-start}
+.test-top{display:flex;justify-content:space-between;align-items:center;width:100%;max-width:640px;margin-bottom:20px}
+.q-prog{font-size:13px;font-weight:700;color:#93c5fd;letter-spacing:1px}
+.timer-num{font-size:22px;font-weight:900;color:#FFD700;min-width:36px;text-align:right}
+.timer-num.urgent{color:#f87171}
+.timer-num.hide{opacity:0}
+.q-card{background:#07079E;border-radius:12px;border:2px solid #1a1ab8;width:100%;max-width:640px;padding:28px 28px 22px;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.q-cat{font-size:13px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:#FFD700;text-align:center;margin-bottom:14px}
+.q-clue{font-size:19px;color:#fff;line-height:1.5;text-align:center;min-height:80px;display:flex;align-items:center;justify-content:center;font-style:italic;margin-bottom:22px}
+.tbar-wrap{height:6px;background:rgba(255,255,255,.12);border-radius:3px;margin-bottom:18px;overflow:hidden}
+.tbar{height:100%;background:#FFD700;border-radius:3px;transition:width 1s linear}
+.tbar.urgent{background:#ef4444}
+.ans-input{width:100%;background:#fff;border:none;border-radius:6px;padding:13px 15px;font-size:17px;color:#1e1b4b;outline:none;margin-bottom:14px;font-family:Arial,sans-serif}
+.ans-input::placeholder{color:#94a3b8}
+.ans-input:focus{box-shadow:0 0 0 3px rgba(255,215,0,.5)}
+.test-btns{display:flex;gap:10px}
+.btn-submit{flex:1;background:linear-gradient(135deg,#FFD700,#FFA500);color:#06068C;border:none;padding:13px;font-size:16px;font-weight:900;border-radius:8px;cursor:pointer;font-family:Georgia,serif;font-style:italic}
+.btn-submit:hover{filter:brightness(1.05)}
+.btn-skip{background:transparent;color:#475569;border:1px solid #334155;padding:13px 18px;font-size:13px;border-radius:8px;cursor:pointer}
+.btn-skip:hover{color:#94a3b8}
+
+/* ── FEEDBACK ── */
+#fb{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,4,100,.92);z-index:99;padding:20px}
+#fb.show{display:flex}
+.fb-card{background:#07079E;border-radius:16px;padding:34px 38px;text-align:center;max-width:460px;width:100%;box-shadow:0 16px 48px rgba(0,0,0,.6)}
+.fb-icon{font-size:60px;margin-bottom:10px}
+.fb-title{font-size:26px;font-weight:900;font-style:italic;font-family:Georgia,serif;margin-bottom:14px}
+.fb-title.ok{color:#4ade80}.fb-title.no{color:#f87171}
+.fb-lbl{font-size:13px;color:#94a3b8;margin-bottom:4px}
+.fb-your{font-size:17px;font-style:italic;margin-bottom:10px}
+.fb-your.ok{color:#4ade80;font-weight:700}
+.fb-your.no{color:#fca5a5;text-decoration:line-through}
+.fb-clbl{font-size:12px;color:#94a3b8;margin-bottom:3px}
+.fb-cans{font-size:19px;font-weight:700;color:#4ade80;margin-bottom:18px}
+.btn-next{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);padding:9px 26px;border-radius:50px;font-size:13px;cursor:pointer}
+.btn-next:hover{background:rgba(255,255,255,.18)}
+
+/* ── RESULTS / JOE ── */
+#results,#joe{padding:32px 20px 60px}
+.r-head{text-align:center;margin-bottom:30px}
+.r-label{font-size:13px;font-weight:900;letter-spacing:3px;text-transform:uppercase;color:#FFD700;margin-bottom:12px}
+.r-big{font-size:80px;font-weight:900;font-style:italic;font-family:Georgia,serif;background:linear-gradient(135deg,#FFD700,#FFA500,#FFD700);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.r-denom{font-size:20px;color:#93c5fd;font-weight:700;margin-bottom:10px}
+.r-pct{display:inline-block;background:rgba(255,215,0,.1);border:2px solid #FFD700;border-radius:50px;padding:5px 22px;color:#FFD700;font-size:17px;font-weight:900;margin-bottom:18px}
+.chips{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:22px}
+.chip{padding:5px 16px;border-radius:50px;font-size:13px;font-weight:700}
+.chip-g{background:rgba(34,197,94,.15);border:1px solid #22c55e;color:#4ade80}
+.chip-r{background:rgba(239,68,68,.15);border:1px solid #ef4444;color:#f87171}
+.r-acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:34px}
+.back-btn{background:transparent;color:#93c5fd;border:none;font-size:14px;cursor:pointer;padding:6px 0;display:flex;align-items:center;gap:5px;margin-bottom:18px;align-self:flex-start}
+.back-btn:hover{color:#fff}
+.joe-title{font-size:20px;font-weight:900;font-style:italic;font-family:Georgia,serif;color:#FFD700;margin-bottom:3px}
+.joe-sub{font-size:11px;color:#64748b;letter-spacing:1px;margin-bottom:16px}
+.grace-note{font-size:11px;color:#64748b;font-style:italic;margin-top:8px}
+
+/* ── CARD GRID ── */
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:100%;max-width:1300px}
+.card{background:#07079E;border-radius:8px;border:2px solid #1a1ab8;padding:10px 10px 12px;display:flex;flex-direction:column;gap:5px;position:relative}
+.card.ok{border-color:#16a34a}.card.no{border-color:#991b1b}
+.cn{font-size:9px;font-weight:900;color:rgba(255,255,255,.3);letter-spacing:.5px}
+.ci{position:absolute;top:7px;right:8px;font-size:15px}
+.ccat{font-size:9px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:#FFD700;margin-top:10px;line-height:1.2}
+.cclue{font-size:10px;color:#e2e8f0;line-height:1.4;font-style:italic;flex-grow:1}
+.cdiv{height:1px;background:rgba(255,255,255,.1);margin:2px 0}
+.cylbl{font-size:7.5px;font-weight:900;text-transform:uppercase;color:#93c5fd;letter-spacing:.5px}
+.cyval{font-size:10px}
+.cyval.ok{color:#4ade80;font-weight:700}
+.cyval.no{color:#fca5a5;text-decoration:line-through;font-style:italic}
+.calbl{font-size:7.5px;font-weight:900;text-transform:uppercase;color:#86efac;letter-spacing:.5px;margin-top:3px}
+.caval{font-size:10px;color:#4ade80;font-weight:700}
+.cnote{font-size:7.5px;color:#64748b;font-style:italic;margin-top:2px}
+
+@media(max-width:900px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:580px){.grid{grid-template-columns:repeat(2,1fr)}.logo-text{font-size:38px}.q-clue{font-size:15px}}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="home" class="screen active">
+  <img src="Anytime_logo.webp" class="site-logo" alt="Jeopardy! Anytime Test">
+  <div class="home-desc">Think you know your stuff? Take the same 50-question test that Joe took — and see how you stack up.</div>
+  <button class="btn-gold" onclick="startTest()">🎯 Take the Test</button>
+  <button class="btn-outline" onclick="showJoe()">👀 View Joe's Responses</button>
+  <label class="toggle-row" onclick="toggleTimer()">
+    <div class="tog" id="tog"><div class="knob"></div></div>
+    <span>Timed Mode (10 sec / question)</span>
+  </label>
+</div>
+
+<!-- TEST -->
+<div id="test" class="screen">
+  <div class="test-top">
+    <div class="q-prog" id="qProg">Question 1 of 50</div>
+    <div class="timer-num hide" id="tNum">10</div>
+  </div>
+  <div class="q-card">
+    <div class="q-cat" id="qCat">CATEGORY</div>
+    <div class="q-clue" id="qClue">Clue</div>
+    <div class="tbar-wrap" id="tbarWrap" style="display:none"><div class="tbar" id="tbar"></div></div>
+    <input class="ans-input" id="ainput" placeholder="Type your answer…" autocomplete="off" autocorrect="off" autocapitalize="off" onkeydown="handleKey(event)">
+    <div class="test-btns">
+      <button class="btn-submit" onclick="submitAns()">Submit →</button>
+      <button class="btn-skip" onclick="skipQ()">Skip</button>
+    </div>
+  </div>
+</div>
+
+<!-- FEEDBACK -->
+<div id="fb">
+  <div class="fb-card">
+    <div class="fb-icon" id="fbIcon">✅</div>
+    <div class="fb-title" id="fbTitle">Correct!</div>
+    <div class="fb-lbl">You answered:</div>
+    <div class="fb-your" id="fbYour"></div>
+    <div id="fbWrongWrap">
+      <div class="fb-clbl">Correct answer:</div>
+      <div class="fb-cans" id="fbCans"></div>
+    </div>
+    <button class="btn-next" onclick="nextQ()">Next →</button>
+  </div>
+</div>
+
+<!-- YOUR RESULTS -->
+<div id="results" class="screen">
+  <div class="r-head">
+    <img src="Anytime_logo.webp" class="site-logo-sm" alt="Jeopardy! Anytime Test">
+    <div class="r-label">Your Results</div>
+    <div class="r-big" id="yScoreN">0</div>
+    <div class="r-denom">out of 50</div>
+    <div class="r-pct" id="yScoreP">0%</div>
+    <div class="chips">
+      <div class="chip chip-g" id="yC">✅ 0 Correct</div>
+      <div class="chip chip-r" id="yW">❌ 0 Incorrect</div>
+    </div>
+    <div class="r-acts">
+      <button class="btn-gold" onclick="resetGame()">🔄 Try Again</button>
+      <button class="btn-outline" onclick="showJoe()">👀 Compare with Joe</button>
+    </div>
+  </div>
+  <div class="grid" id="yGrid"></div>
+</div>
+
+<!-- JOE'S RESULTS -->
+<div id="joe" class="screen">
+  <button class="back-btn" onclick="goBack()">← Back</button>
+  <div class="r-head">
+    <img src="Anytime_logo.webp" class="site-logo-sm" alt="Jeopardy! Anytime Test">
+    <div class="joe-title">Joe's Results</div>
+    <div class="joe-sub">April 2, 2026</div>
+    <div class="r-big">28</div>
+    <div class="r-denom">out of 50</div>
+    <div class="r-pct">56%</div>
+    <div class="chips">
+      <div class="chip chip-g">✅ 28 Correct</div>
+      <div class="chip chip-r">❌ 22 Incorrect</div>
+    </div>
+    <div class="grace-note">* 4 answers accepted with spelling grace: Mussolini, Giraffe, Gorilla, Chartreuse</div>
+  </div>
+  <div class="grid" id="jGrid"></div>
+</div>
+
+<script>
+const Q=[
+  {id:1, cat:"Movie Lines",              clue:'"Rosebud" is whispered by the title character shortly before his death in this 1941 movie',                                      ok:["citizen kane"],                                              disp:"Citizen Kane"},
+  {id:2, cat:"Song Lyrics",              clue:'A song by her chastised, "If you liked it, then you should have put a ring on it"',                                             ok:["beyonce","beyoncé"],                                         disp:"Beyoncé"},
+  {id:3, cat:"Women on TV",              clue:"Jodie Comer is the villainous Villanelle, trying to bump off Sandra Oh on this drama",                                          ok:["killing eve"],                                               disp:"Killing Eve"},
+  {id:4, cat:"Deserts",                  clue:"Joshua Tree National Park is found in this desert of southeastern California",                                                   ok:["mojave","mojave desert"],                                    disp:"Mojave Desert"},
+  {id:5, cat:"Poetry",                   clue:'Wordsworth "wandered lonely as a cloud" & stumbled upon a field of these flowers',                                              ok:["daffodils","daffodil"],                                      disp:"Daffodils"},
+  {id:6, cat:"Oscar-Winning Songs",      clue:'"Glory" is from this 2014 movie about an important moment in the Civil Rights Movement',                                        ok:["selma"],                                                     disp:"Selma"},
+  {id:7, cat:"Beasts in Myth",           clue:"Sleipnir was this top Norse God's 8-legged stallion",                                                                           ok:["odin"],                                                      disp:"Odin"},
+  {id:8, cat:"Swamps",                   clue:"You'll find the Ernest F. Coe Visitor Center, named for a Miami naturalist, in this National Park",                             ok:["everglades","the everglades"],                               disp:"Everglades"},
+  {id:9, cat:"Rhyme Time",               clue:"A tasty treat for Chewbacca",                                                                                                   ok:["wookie cookie","wookiee cookie"],                            disp:"Wookie Cookie"},
+  {id:10,cat:"Government Abbreviations", clue:'Investigators & journalists often fill out requests for documents using the Freedom of this Act',                               ok:["information","freedom of information","foia"],               disp:"Information (FOIA)"},
+  {id:11,cat:"Gardening",                clue:"Junipers & Japanese Maples are especially suited for this type of tree dwarfing",                                               ok:["bonsai"],                                                    disp:"Bonsai"},
+  {id:12,cat:"Journalists",              clue:"His reporting in the New Yorker helped expose the misdeeds of Harvey Weinstein",                                                ok:["ronan farrow","farrow"],                                     disp:"Ronan Farrow"},
+  {id:13,cat:"20th Century History",     clue:"He was appointed Prime Minister of Italy in 1922",                                                                              ok:["mussolini","benito mussolini"],                              disp:"Mussolini"},
+  {id:14,cat:"California",               clue:"Home to Disneyland, this city was founded by German immigrants in 1857",                                                        ok:["anaheim"],                                                   disp:"Anaheim"},
+  {id:15,cat:"French Names",             clue:"In 1589 Henry IV began a dynasty as the first King of France from this Royal Family",                                           ok:["bourbon"],                                                   disp:"Bourbon"},
+  {id:16,cat:"Nuclear History",          clue:"In a 1979 accident the temperature of fuel rods at this nuclear power station went from their normal 600 degrees to near 4,000",ok:["three mile island","tmi"],                                   disp:"Three Mile Island"},
+  {id:17,cat:"Famous Italians",          clue:"He learned much of his trade from violin maker Niccolò Amati",                                                                  ok:["stradivarius","stradivari","antonio stradivari"],            disp:"Stradivarius"},
+  {id:18,cat:"From the Greek",           clue:'This word from the Greek for "double life" refers to animals that thrive on land & in water',                                   ok:["amphibian","amphibians"],                                    disp:"Amphibian"},
+  {id:19,cat:"French Playwrights",       clue:'1662\'s "The School for Wives" is by this great French comic playwright',                                                       ok:["moliere","molière"],                                         disp:"Molière"},
+  {id:20,cat:"Cocktails",                clue:'"Sex & the City\'s" Carrie Bradshaw made this cocktail a signature drink of the \'90s',                                         ok:["cosmopolitan","cosmo"],                                      disp:"Cosmopolitan"},
+  {id:21,cat:"Sitcom Characters",        clue:"Characters on this sitcom included a mechanic named Latka Gravas & Louie De Palma, the cranky dispatcher",                     ok:["taxi"],                                                      disp:"Taxi"},
+  {id:22,cat:"Banking",                  clue:"With assets of about $1.9 trillion, there's no more traveling by stagecoach for this San Francisco-based company",              ok:["wells fargo"],                                               disp:"Wells Fargo"},
+  {id:23,cat:"19th Century American Lit",clue:'"Life Among the Lowly" is the subtitle of this Harriet Beecher Stowe novel',                                                   ok:["uncle toms cabin","uncle tom's cabin"],                      disp:"Uncle Tom's Cabin"},
+  {id:24,cat:"Places in Africa",         clue:"An English abolitionist chose the site for this capital of Sierra Leone",                                                       ok:["freetown"],                                                  disp:"Freetown"},
+  {id:25,cat:"Books of the Bible",       clue:"It's the second book of the Old Testament",                                                                                     ok:["exodus"],                                                    disp:"Exodus"},
+  {id:26,cat:"Female Political Authors", clue:'In "With All Due Respect" this former South Carolina governor tells of her experiences as U.N. Ambassador',                    ok:["nikki haley","haley"],                                       disp:"Nikki Haley"},
+  {id:27,cat:"Measurements",             clue:'This unit counted by dieters properly has "kilo" in front of it',                                                               ok:["calorie","calories"],                                        disp:"Calorie"},
+  {id:28,cat:"Colors",                   clue:"It can be a liqueur or a shade of yellowish-green",                                                                             ok:["chartreuse"],                                                disp:"Chartreuse"},
+  {id:29,cat:"Medical Technology",       clue:"A 1977 machine called Indomitable pioneered this full-body scan",                                                               ok:["mri","magnetic resonance imaging"],                          disp:"MRI"},
+  {id:30,cat:"Females in Fiction",       clue:"Amy Dunne disappears on her fifth wedding anniversary in this thriller by Gillian Flynn",                                       ok:["gone girl"],                                                 disp:"Gone Girl"},
+  {id:31,cat:"German Authors",           clue:'He wrote "Death in Venice"',                                                                                                    ok:["thomas mann","mann"],                                        disp:"Thomas Mann"},
+  {id:32,cat:"Broadway Life",            clue:"This restaurant at 234 W. 44th St. is famous for opening night parties",                                                        ok:["sardis","sardi's","sardis restaurant"],                      disp:"Sardi's"},
+  {id:33,cat:'Starts with "V"',          clue:'"The edge, as in \'I\'m on the ___ of a breakthrough\'"',                                                                      ok:["verge"],                                                     disp:"Verge"},
+  {id:34,cat:"The 1960s",                clue:"U.S. District Judge Sarah Hughes administered the oath of office to him aboard Air Force One",                                  ok:["johnson","lbj","lyndon johnson","lyndon b johnson"],          disp:"LBJ / Johnson"},
+  {id:35,cat:"Recent U.S. History",      clue:"In 2005 former FBI man W. Mark Felt was revealed to be the anonymous Watergate informant known by this pseudonym",             ok:["deep throat","deepthroat"],                                  disp:"Deep Throat"},
+  {id:36,cat:"Foreign Words & Phrases",  clue:"This German word for a ghostly double of a living person is also used to mean someone who looks just like you",               ok:["doppelganger","doppelgänger","doppleganger"],                disp:"Doppelganger"},
+  {id:37,cat:"Religious Symbols",        clue:"1 of the 5 symbols worn by members of this Punjab-centered religion is the kirpan, a small sword",                             ok:["sikhism","sikh"],                                            disp:"Sikhism / Sikh"},
+  {id:38,cat:"Art Terms",                clue:"2 art terms describe the orientation of paper in a printer: landscape & this opposite",                                         ok:["portrait"],                                                  disp:"Portrait"},
+  {id:39,cat:"African Animals",          clue:"When one of these animals is born, it's often a six-foot drop to the ground",                                                   ok:["giraffe","giraffes"],                                        disp:"Giraffe"},
+  {id:40,cat:"Animals in the News",      clue:"Harambe was this type of animal whose death at the Cincinnati Zoo in 2016 made headlines",                                     ok:["gorilla","gorillas"],                                        disp:"Gorilla"},
+  {id:41,cat:"10-Letter Words",          clue:"Something worn by a boxer, or slang for someone who speaks for another",                                                        ok:["mouthpiece"],                                                disp:"Mouthpiece"},
+  {id:42,cat:"Scandinavia",              clue:"This world capital hosted the Olympics in 1912",                                                                                ok:["stockholm"],                                                 disp:"Stockholm"},
+  {id:43,cat:"Sports Movies",            clue:'It\'s the sport featured in the Matt Damon–Morgan Freeman film "Invictus"',                                                     ok:["rugby"],                                                     disp:"Rugby"},
+  {id:44,cat:"Explorers",                clue:"John Davis, an American seal hunter, was the 1st person known to set foot on this continent",                                   ok:["antarctica"],                                                disp:"Antarctica"},
+  {id:45,cat:"Occupations",              clue:'"Step right up!" is the cry of this person responsible for the performances in a circus',                                       ok:["ringmaster"],                                                disp:"Ringmaster"},
+  {id:46,cat:"Singing Acts",             clue:'The aria "Nessun Dorma" is part of this trio "In Concert 1994," recorded at Dodger Stadium',                                   ok:["three tenors","the three tenors"],                           disp:"The Three Tenors"},
+  {id:47,cat:"Annual Awards",            clue:"The Alfa Romeo Giulia was this magazine's 2018 Car of the Year",                                                                ok:["motor trend"],                                               disp:"Motor Trend"},
+  {id:48,cat:"Shakespeare's Sonnets",    clue:'In his 18th sonnet, Shakespeare asks, "Shall I compare thee to this"',                                                         ok:["a summers day","a summer's day","summers day","summer's day"],disp:"A Summer's Day"},
+  {id:49,cat:"Joints",                   clue:"Your body's largest joint is this one that's capped by a bone called the patella",                                              ok:["knee"],                                                      disp:"Knee"},
+  {id:50,cat:"Social Issues",            clue:"Ta-Nehisi Coates wrote a 2014 Atlantic cover story called \"The Case For\" these payments to slaves' descendants",              ok:["reparations"],                                               disp:"Reparations"},
+];
+
+const JOE=[
+  {r:"Casablanca",    c:false},
+  {r:"Beyoncé",       c:true},
+  {r:"Killing Eve",   c:true},
+  {r:"Gobi",          c:false},
+  {r:"Poppies",       c:false},
+  {r:"Selma",         c:true},
+  {r:"Odin",          c:true},
+  {r:"Everglades",    c:true},
+  {r:"Wookie Cookie", c:true},
+  {r:"Information",   c:true},
+  {r:"Bonsai",        c:true},
+  {r:"Hammerstein",   c:false},
+  {r:"Mousolini",     c:true, n:"spelling accepted"},
+  {r:"Santa Barbara", c:false},
+  {r:"Tudors",        c:false},
+  {r:"Chernobyl",     c:false},
+  {r:"Stradivarius",  c:true},
+  {r:"Amphibian",     c:true},
+  {r:"Decartes",      c:false},
+  {r:"Cosmopolitan",  c:true},
+  {r:"Hawaii Five-O", c:false},
+  {r:"Wells Fargo",   c:true},
+  {r:"—",             c:false},
+  {r:"French Riviera",c:false},
+  {r:"John",          c:false},
+  {r:"Cortez",        c:false},
+  {r:"Meters",        c:false},
+  {r:"Chartruesel",   c:true, n:"spelling accepted"},
+  {r:"MRI",           c:true},
+  {r:"Gone Girl",     c:true},
+  {r:"Dickens",       c:false},
+  {r:"Delmonico's",   c:false},
+  {r:"Verge",         c:true},
+  {r:"Johnson",       c:true},
+  {r:"Deep Throat",   c:true},
+  {r:"Doppleganger",  c:true},
+  {r:"Hindu",         c:false},
+  {r:"Portrait",      c:true},
+  {r:"Girraffe",      c:true, n:"spelling accepted"},
+  {r:"Gorila",        c:true, n:"spelling accepted"},
+  {r:"Surrogate",     c:false},
+  {r:"Oslo",          c:false},
+  {r:"Soccer",        c:false},
+  {r:"Antarctica",    c:true},
+  {r:"Ringleader",    c:false},
+  {r:"—",             c:false},
+  {r:"Motor Trend",   c:true},
+  {r:"A Summer's Day",c:true},
+  {r:"Knee",          c:true},
+  {r:"Reparations",   c:true},
+];
+
+// ── State ──
+let cur=0, answers=[], timed=false, ticker=null, tsecs=10, fbTimer=null, prevScreen='home';
+
+// ── Normalize + Check ──
+function norm(s){
+  return s.toLowerCase().trim()
+    .normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .replace(/['']/g,'').replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ');
+}
+function check(input,okList){
+  const u=norm(input);
+  if(!u||u.length<2) return false;
+  return okList.some(a=>{
+    const n=norm(a);
+    return u===n||(u.length>=4&&u.includes(n));
+  });
+}
+
+// ── Screens ──
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function goBack(){ show(prevScreen); }
+
+// ── Timer toggle ──
+function toggleTimer(){
+  timed=!timed;
+  document.getElementById('tog').classList.toggle('on',timed);
+}
+
+// ── Start ──
+function startTest(){
+  cur=0; answers=[];
+  show('test');
+  loadQ();
+}
+
+function loadQ(){
+  const q=Q[cur];
+  document.getElementById('qProg').textContent=`Question ${cur+1} of ${Q.length}`;
+  document.getElementById('qCat').textContent=q.cat;
+  document.getElementById('qClue').textContent=q.clue;
+  document.getElementById('ainput').value='';
+  document.getElementById('ainput').focus();
+  clearInterval(ticker);
+  if(timed){
+    tsecs=10;
+    document.getElementById('tNum').textContent='10';
+    document.getElementById('tNum').classList.remove('urgent','hide');
+    document.getElementById('tbar').style.width='100%';
+    document.getElementById('tbar').classList.remove('urgent');
+    document.getElementById('tbarWrap').style.display='block';
+    ticker=setInterval(tick,1000);
+  } else {
+    document.getElementById('tNum').classList.add('hide');
+    document.getElementById('tbarWrap').style.display='none';
+  }
+}
+
+function tick(){
+  tsecs--;
+  document.getElementById('tNum').textContent=tsecs;
+  document.getElementById('tbar').style.width=(tsecs*10)+'%';
+  if(tsecs<=3){
+    document.getElementById('tNum').classList.add('urgent');
+    document.getElementById('tbar').classList.add('urgent');
+  }
+  if(tsecs<=0){ clearInterval(ticker); submitAns(); }
+}
+
+function handleKey(e){ if(e.key==='Enter') submitAns(); }
+
+function submitAns(){
+  clearInterval(ticker);
+  const v=document.getElementById('ainput').value.trim();
+  const q=Q[cur];
+  const isOk=check(v,q.ok);
+  answers.push({r:v||'—',c:isOk});
+  showFB(v||'—',isOk,q.disp);
+}
+
+function skipQ(){
+  clearInterval(ticker);
+  answers.push({r:'—',c:false});
+  showFB('—',false,Q[cur].disp);
+}
+
+function showFB(resp,isOk,correctDisp){
+  document.getElementById('fbIcon').textContent=isOk?'✅':'❌';
+  const t=document.getElementById('fbTitle');
+  t.textContent=isOk?'Correct!':'Incorrect';
+  t.className='fb-title '+(isOk?'ok':'no');
+  const y=document.getElementById('fbYour');
+  y.textContent=resp;
+  y.className='fb-your '+(isOk?'ok':'no');
+  const w=document.getElementById('fbWrongWrap');
+  w.style.display=isOk?'none':'block';
+  if(!isOk) document.getElementById('fbCans').textContent=correctDisp;
+  document.getElementById('fb').classList.add('show');
+  clearTimeout(fbTimer);
+  fbTimer=setTimeout(nextQ, isOk?1200:2400);
+}
+
+function nextQ(){
+  clearTimeout(fbTimer);
+  document.getElementById('fb').classList.remove('show');
+  if(cur<Q.length-1){ cur++; loadQ(); }
+  else showResults();
+}
+
+// ── Results ──
+function showResults(){
+  const n=answers.filter(a=>a.c).length;
+  const pct=Math.round(n/Q.length*100);
+  document.getElementById('yScoreN').textContent=n;
+  document.getElementById('yScoreP').textContent=pct+'%';
+  document.getElementById('yC').textContent=`✅ ${n} Correct`;
+  document.getElementById('yW').textContent=`❌ ${Q.length-n} Incorrect`;
+  const g=document.getElementById('yGrid');
+  g.innerHTML='';
+  Q.forEach((q,i)=>{ const a=answers[i]; g.appendChild(mkCard(q,a.r,a.c,q.disp,null)); });
+  prevScreen='results';
+  show('results');
+}
+
+function resetGame(){ show('home'); }
+
+// ── Joe ──
+function showJoe(){
+  prevScreen=document.querySelector('.screen.active').id;
+  const g=document.getElementById('jGrid');
+  if(!g.children.length){
+    Q.forEach((q,i)=>{ const j=JOE[i]; g.appendChild(mkCard(q,j.r,j.c,q.disp,j.n||null)); });
+  }
+  show('joe');
+}
+
+// ── Card builder ──
+function mkCard(q,resp,isOk,correctDisp,note){
+  const d=document.createElement('div');
+  d.className='card '+(isOk?'ok':'no');
+  d.innerHTML=`
+    <span class="cn">#${q.id}</span>
+    <span class="ci">${isOk?'✅':'❌'}</span>
+    <div class="ccat">${esc(q.cat)}</div>
+    <div class="cclue">${esc(q.clue)}</div>
+    <div class="cdiv"></div>
+    <div class="cylbl">You</div>
+    <div class="cyval ${isOk?'ok':'no'}">${esc(resp)}</div>
+    ${!isOk?`<div class="calbl">Answer</div><div class="caval">${esc(correctDisp)}</div>`:''}
+    ${note?`<div class="cnote">*${note}</div>`:''}
+  `;
+  return d;
+}
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+</script>
+</body>
+</html>
